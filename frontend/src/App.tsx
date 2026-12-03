@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import academicMock from './mocks/academic.json';
 import financeMock from './mocks/finance.json';
 import { AcademicCard } from './components/AcademicCard';
@@ -10,8 +10,13 @@ export default function App() {
   const [studentId, setStudentId] = useState('');
   const [showMockData, setShowMockData] = useState(false);
 
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleStudentIdChange(value: string) {
+    setStudentId(value);
+    setShowMockData(false);
+  }
+
+  function handleSearch(normalizedStudentId: string) {
+    setStudentId(normalizedStudentId);
     setShowMockData(true);
   }
 
@@ -50,13 +55,12 @@ export default function App() {
 
         <SearchBar
           studentId={studentId}
-          onStudentIdChange={setStudentId}
+          onStudentIdChange={handleStudentIdChange}
           onSearch={handleSearch}
           onReset={handleReset}
         />
         <p className="demo-notice">
-          Bản xem trước FE-02: Tra cứu hiển thị mock B24DCCC001; chưa kiểm tra mã
-          nhập hoặc kết nối API.
+          FE-02 dùng mock B24DCCC001 để xem trước giao diện; chưa kết nối API.
         </p>
 
         <section className="results-section" aria-labelledby="results-title">

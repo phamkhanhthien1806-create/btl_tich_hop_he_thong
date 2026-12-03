@@ -225,6 +225,19 @@ h1 {
   box-shadow: 0 0 0 3px rgba(49, 95, 232, 0.09);
 }
 
+.input-wrap input.input-invalid,
+.input-wrap input.input-invalid:focus {
+  border-color: #dc5361;
+  box-shadow: 0 0 0 3px rgba(220, 83, 97, 0.1);
+}
+
+.search-error {
+  margin: 9px 0 0;
+  color: #c33f4d;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .button {
   height: 46px;
   display: inline-flex;

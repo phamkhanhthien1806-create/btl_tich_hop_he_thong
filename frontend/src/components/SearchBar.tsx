@@ -1,9 +1,10 @@
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { validateStudentId } from '../utils/studentIdValidation';
 
 interface SearchBarProps {
   studentId: string;
   onStudentIdChange: (value: string) => void;
-  onSearch: (event: FormEvent<HTMLFormElement>) => void;
+  onSearch: (studentId: string) => void;
   onReset: () => void;
 }
 
@@ -13,8 +14,33 @@ export function SearchBar({
   onSearch,
   onReset,
 }: SearchBarProps) {
+  const [validationMessage, setValidationMessage] = useState('');
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const result = validateStudentId(studentId);
+    if (!result.valid) {
+      setValidationMessage(result.message);
+      return;
+    }
+
+    setValidationMessage('');
+    onSearch(result.studentId);
+  }
+
+  function handleStudentIdChange(value: string) {
+    setValidationMessage('');
+    onStudentIdChange(value);
+  }
+
+  function handleReset() {
+    setValidationMessage('');
+    onReset();
+  }
+
   return (
-    <form className="search-panel" onSubmit={onSearch}>
+    <form className="search-panel" onSubmit={handleSubmit} noValidate>
       <label className="search-label" htmlFor="student-id">
         Mã sinh viên
       </label>
@@ -35,9 +61,12 @@ export function SearchBar({
             name="studentId"
             type="text"
             value={studentId}
-            onChange={(event) => onStudentIdChange(event.target.value)}
+            onChange={(event) => handleStudentIdChange(event.target.value)}
             placeholder="Ví dụ: B24DCCC001"
             autoComplete="off"
+            className={validationMessage ? 'input-invalid' : undefined}
+            aria-invalid={Boolean(validationMessage)}
+            aria-describedby={validationMessage ? 'student-id-error' : undefined}
           />
         </div>
         <button className="button button-primary" type="submit">
@@ -47,7 +76,11 @@ export function SearchBar({
           </svg>
           Tra cứu
         </button>
-        <button className="button button-secondary" type="button" onClick={onReset}>
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={handleReset}
+        >
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path d="M4.5 7A6 6 0 1 1 4 11" />
             <path d="M4.5 3.8V7H8" />
@@ -55,6 +88,11 @@ export function SearchBar({
           Làm mới
         </button>
       </div>
+      {validationMessage && (
+        <p className="search-error" id="student-id-error" role="alert">
+          {validationMessage}
+        </p>
+      )}
     </form>
   );
 }
