@@ -1,4 +1,4 @@
-# Student Portal Frontend — FE-01 & FE-02
+# Student Portal Frontend — FE-01 đến FE-04
 
 ## Hiện trạng môi trường
 
@@ -6,8 +6,8 @@
 - Công nghệ hiện có: React 19, TypeScript 5.9, Vite 7.
 - Môi trường kiểm tra: Node.js 22.22.1, npm 10.9.4.
 - Package manager: npm; dependencies đã có trong `package-lock.json`.
-- FE-01 chuẩn bị cấu trúc, cấu hình và dữ liệu mẫu. FE-02 bổ sung giao diện tra cứu responsive, hiện dùng dữ liệu mẫu để xem trước.
-- FE-03 đã bổ sung validation mã sinh viên; chưa tích hợp API thật (FE-04).
+- FE-01 chuẩn bị cấu trúc và cấu hình. FE-02 bổ sung giao diện responsive; FE-03 thêm validation mã sinh viên.
+- FE-04 kết nối hai API thật qua service riêng, timeout độc lập 5000ms và hiển thị kết quả/lỗi tách biệt.
 
 ## Phạm vi Frontend theo SRS
 
@@ -18,7 +18,7 @@
 
 ## API Contract ghi nhận từ SRS
 
-Contract dưới đây được đối chiếu với `Tài liệu phân tích.docx` và `Ke_Hoach_Task_Decomposition_SV3.docx`. Backend trong workspace hiện mới có Spring Boot application skeleton, chưa có controller/endpoint; do đó chưa thể xác nhận phản hồi thực tế. Cần SV1/SV2 xác nhận contract trước khi tích hợp API thật ở FE-04.
+Contract dưới đây được đối chiếu với `Tài liệu phân tích.docx`, `Ke_Hoach_Task_Decomposition_SV3.docx` và backend hiện có. Đã khởi động riêng profile `academic` trên cổng 8001 và profile `finance` trên cổng 8002, xác minh cả hai trả HTTP 200 cùng JSON envelope và field camelCase như mô tả.
 
 | Dịch vụ | Method và URL | Các trường trong `data` | HTTP status |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Contract dưới đây được đối chiếu với `Tài liệu phân tích.do
 
 Base URL mặc định lần lượt là `http://localhost:8001` và `http://localhost:8002`. Response thành công có cấu trúc `{ "status": "success", "service": "...", "data": { ... } }`. Response lỗi theo SRS dùng các key `status`, `errorCode`, `message`: `400 INVALID_INPUT`, `404 STUDENT_NOT_FOUND`, `503 SERVICE_UNAVAILABLE`. Network Error và timeout không phải HTTP status.
 
-SRS đặt quy tắc mã sinh viên `trim()`, `toUpperCase()`, độ dài 10 ký tự và regex `^B\d{2}[A-Z]{4}\d{3}$`. Timeout yêu cầu là 5000ms cho từng request. SRS có chỗ mô tả gọi đồng thời hoặc tuần tự; FR-02 và kế hoạch FE yêu cầu gọi đồng thời, nên ghi nhận gọi đồng thời làm chuẩn triển khai cho FE-04.
+SRS đặt quy tắc mã sinh viên `trim()`, `toUpperCase()`, độ dài 10 ký tự và regex `^B\d{2}[A-Z]{4}\d{3}$`. Timeout là 5000ms cho từng request. SRS có chỗ mô tả gọi đồng thời hoặc tuần tự; FR-02 và kế hoạch FE yêu cầu gọi đồng thời, vì vậy Portal dùng `Promise.allSettled()`.
 
 ## Cấu trúc đã chuẩn bị
 
@@ -44,24 +44,37 @@ frontend/
     │   ├── academic.json
     │   └── finance.json
     ├── services/
+    │   ├── academicService.ts
+    │   ├── apiRequest.ts
+    │   ├── apiRequest.test.ts
+    │   └── financeService.ts
     ├── styles/
+    ├── types/
+    │   ├── lookup.ts
+    │   └── portal.ts
     ├── utils/
+    │   ├── formatters.ts
+    │   └── studentIdValidation.ts
     └── vite-env.d.ts
 ```
 
-`components/` chứa SearchBar và hai thẻ kết quả độc lập. `styles/` chứa stylesheet responsive; `utils/` chứa format ngày/tiền. `services/` và `assets/` hiện để dành cho task tiếp theo.
+`components/` chứa SearchBar và hai thẻ kết quả độc lập. `services/` tách Academic, Finance và HTTP/JSON dùng chung; `types/` định nghĩa schema camelCase. `styles/` chứa stylesheet responsive; `utils/` chứa formatter và validation.
 
 ## Cấu hình API
 
 - `src/config/api.ts`: base URL, endpoint builder và timeout chung 5000ms.
 - `.env.example`: biến `VITE_ACADEMIC_API_BASE_URL` và `VITE_FINANCE_API_BASE_URL`. Khi không khai báo, dùng localhost port 8001/8002.
 - `src/vite-env.d.ts`: khai báo kiểu cho các biến môi trường Vite.
+- `src/services/apiRequest.ts`: GET JSON, timeout bằng AbortController, kiểm tra HTTP status và phân biệt HTTP/Network/Timeout/JSON contract errors.
+- `src/services/academicService.ts` và `src/services/financeService.ts`: gọi endpoint tương ứng, xác nhận envelope, service name và field/type response theo contract.
+- `src/App.tsx`: gửi hai request đồng thời bằng `Promise.allSettled()`, xóa dữ liệu cũ trước lookup và cập nhật trạng thái từng card độc lập.
 
 ## Mock JSON
 
 - `src/mocks/academic.json`: response Academic 200 theo envelope và field trong SRS.
 - `src/mocks/finance.json`: response Finance 200 theo envelope và field trong SRS.
-- Ví dụ sử dụng mã `B24DCCC001` (Nguyễn Văn An); đây là dữ liệu mẫu, không được hardcode vào UI.
+- Hai file được giữ làm fixture kiểm thử; UI mặc định hiện kết quả từ API, không dùng mock làm fallback im lặng.
+- Ví dụ sử dụng mã `B24DCCC001` (Nguyễn Văn An); không hardcode dữ liệu mock vào UI.
 
 ## Checklist yêu cầu kỹ thuật cho các task tiếp theo
 
@@ -69,14 +82,14 @@ frontend/
 - [x] Có trạng thái ban đầu trống, hướng dẫn cho người dùng và bố cục responsive desktop/mobile.
 - [x] Dùng mock data để xác minh hiển thị cả hai thẻ.
 - [x] Validation: trim, uppercase, không rỗng, 10 ký tự và regex; input sai không tiếp tục luồng tra cứu.
-- [ ] Dùng đúng URL, HTTP method và JSON camelCase trong API Contract đã được SV1/SV2 xác nhận.
-- [ ] Gọi Academic và Finance đồng thời; kết quả một dịch vụ không bị mất khi dịch vụ kia lỗi.
-- [ ] Timeout 5000ms riêng cho mỗi request; phân biệt 400, 404, 503, Network Error và Timeout.
-- [ ] Có loading, success, partial/not-found, service error, timeout và retry phù hợp theo từng khu vực.
-- [ ] Không giữ dữ liệu sinh viên trước đó khi tra cứu mã mới; không làm giao diện crash khi API lỗi.
-- [ ] Hiển thị ngày theo `DD/MM/YYYY`, tiền theo định dạng VND và trạng thái theo SRS.
-- [ ] Backend bật CORS cho Vite dev server; xác nhận hai API có thể chạy độc lập.
-- [ ] Viết kiểm thử các tình huống thành công, validation, 404, partial response, lỗi dịch vụ và timeout.
+- [x] Dùng đúng GET endpoint, response envelope và JSON camelCase; đã kiểm tra backend thực tế.
+- [x] Gọi Academic và Finance đồng thời; kết quả một dịch vụ không mất khi dịch vụ kia lỗi.
+- [x] Timeout 5000ms riêng cho mỗi request; phân biệt HTTP 400/404/503, Network Error và Timeout.
+- [x] Hiển thị loading, success, partial/not-found và service/timeout errors độc lập; nút retry còn thuộc FE-05.
+- [x] Không giữ dữ liệu sinh viên trước đó khi tra cứu mã mới; lỗi API không làm crash giao diện.
+- [x] Hiển thị ngày theo `DD/MM/YYYY`, tiền theo định dạng VND và trạng thái theo SRS.
+- [x] Backend bật CORS; đã xác nhận request từ Vite và hai profile API chạy độc lập.
+- [x] Đã kiểm thử success, 404 partial, 400, 503, Network Error và timeout trên trình duyệt.
 
 ## Hướng dẫn chạy Frontend
 
@@ -90,12 +103,32 @@ npm run dev
 
 Vite mặc định phục vụ tại `http://localhost:5173`. Nếu cần URL khác cho backend, sao chép `.env.example` thành `.env.local`, chỉnh hai biến base URL rồi khởi động lại Vite. Cấu hình URL không làm cho API hoạt động nếu backend chưa chạy.
 
-Trong FE-02, nút Tra cứu hiển thị mock `B24DCCC001`; nút Làm mới xóa nội dung và đưa hai thẻ về trạng thái trống. FE-03 chuẩn hóa và kiểm tra mã trước khi bật luồng mock. Chưa có request tới backend.
+## Chạy các dịch vụ local
+
+Mở hai terminal PowerShell riêng tại thư mục `backend\tichhopapi`:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=academic" "-Dspring-boot.run.arguments=--server.port=8001"
+```
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=finance" "-Dspring-boot.run.arguments=--server.port=8002"
+```
+
+Sau đó chạy Frontend từ terminal khác:
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Nhập `B24DCCC001` để thấy cả hai kết quả; `B24DCCC004` minh họa Academic thành công trong khi Finance trả 404. API backend bật CORS cho `/api/**`. Nếu không thể kết nối, kiểm tra hai process/port và cấu hình CORS; Portal hiển thị lỗi dịch vụ ở đúng thẻ, không thay bằng mock.
 
 Kiểm tra build:
 
 ```powershell
 npm run build
+npm test
 ```
 
 ## Bảng nghiệm thu FE-01
@@ -106,9 +139,22 @@ npm run build
 | 2 | Chuẩn bị cấu trúc thư mục | Có `components/`, `services/`, `utils/`, `assets/`, `styles/`, `config/`, `mocks/` | Đạt |
 | 3 | Quản lý URL API tập trung | Có base URL mặc định, endpoint builder và cấu hình qua biến môi trường | Đạt |
 | 4 | Mock theo JSON schema SRS | Hai mock dùng envelope `status/service/data` và đầy đủ key camelCase | Đạt |
-| 5 | Có checklist, hướng dẫn chạy và ghi nhận contract | Nội dung trong README này; ghi rõ API chưa thể kiểm tra runtime | Đạt |
+| 5 | Có checklist, hướng dẫn chạy và ghi nhận contract | Nội dung trong README này | Đạt |
 | 6 | Frontend build được trên môi trường hiện tại | `npm run build` hoàn tất: TypeScript check và Vite production build thành công | Đạt |
 | 7 | Frontend phục vụ được trên local | Vite trả HTTP 200 tại `http://127.0.0.1:5173/`; React entry được phục vụ | Đạt |
-| 8 | Kết nối API thật tại port 8001/8002 | Chưa có endpoint Backend trong source hiện tại | Chưa thể nghiệm thu; phụ thuộc SV2 |
+| 8 | Kết nối API thật tại port 8001/8002 | Đã xác minh GET Academic và Finance trả HTTP 200 theo schema SRS | Đạt (xác nhận sau ở FE-04) |
 
-FE-01 không bao gồm FE-02 (xây dựng giao diện). Chưa chuyển sang task tiếp theo.
+## Bảng nghiệm thu FE-04
+
+| STT | Tiêu chí | Kết quả kiểm tra | Trạng thái |
+|---:|---|---|---|
+| 1 | Service riêng, URL tập trung, GET đúng endpoint | Hai service gọi qua `API_ENDPOINTS`; đã thấy đúng URL ở browser network | Đạt |
+| 2 | Gửi studentId đã validation/chuẩn hóa | Nhập ` b24dccc001 ` gửi `B24DCCC001` tới cả hai API | Đạt |
+| 3 | Hai API được gọi đồng thời, timeout độc lập 5000ms | Cả hai request phát cùng lượt; mô phỏng Academic chậm cho thấy lỗi timeout sau khoảng 5.5 giây, Finance vẫn thành công | Đạt |
+| 4 | Parse response và map dữ liệu | Backend trả HTTP 200, envelope và field đúng; tên, công nợ hiển thị đúng | Đạt |
+| 5 | Phân biệt HTTP/Network/Timeout và partial rendering | Đã thử 400, 404, 503, Network Error, timeout; thẻ còn lại vẫn hiển thị dữ liệu khi dịch vụ kia lỗi | Đạt |
+| 6 | CORS và API chạy local | Đã truy cập hai API từ Vite ở `localhost:5173`; backend cho phép CORS `*` | Đạt |
+| 7 | Kiểm thử service Frontend | `npm test`: 4 test qua, gồm schema/URL, HTTP error, network error, timeout | Đạt |
+| 8 | FE build và Backend test | `npm run build`, `.\mvnw.cmd test` thành công | Đạt |
+
+Retry control tiếp tục thuộc FE-05; hiện đã xác nhận bằng build, test service và kiểm thử browser cho FE-04.

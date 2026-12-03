@@ -1,11 +1,36 @@
 import type { AcademicStudent } from '../types/portal';
+import type { ApiRequestError } from '../services/apiRequest';
 import { formatDate } from '../utils/formatters';
 
 interface AcademicCardProps {
   data: AcademicStudent | null;
+  error: ApiRequestError | null;
+  loading: boolean;
 }
 
-export function AcademicCard({ data }: AcademicCardProps) {
+function getErrorMessage(error: ApiRequestError): string {
+  if (error.kind === 'timeout') {
+    return 'Dịch vụ Đào tạo không phản hồi trong thời gian chờ 5000ms.';
+  }
+  if (error.kind === 'network') {
+    return 'Không thể kết nối tới dịch vụ Đào tạo. Kiểm tra Backend và CORS.';
+  }
+  if (error.kind === 'invalid-response') {
+    return 'Dịch vụ Đào tạo trả về dữ liệu không đúng API Contract.';
+  }
+  if (error.status === 400) {
+    return 'Dịch vụ Đào tạo từ chối mã sinh viên (HTTP 400).';
+  }
+  if (error.status === 404) {
+    return 'Không tìm thấy thông tin học vụ cho mã sinh viên này.';
+  }
+  if (error.status === 503) {
+    return 'Dịch vụ Đào tạo hiện không khả dụng (HTTP 503).';
+  }
+  return `Dịch vụ Đào tạo trả về lỗi HTTP ${error.status ?? 'không xác định'}.`;
+}
+
+export function AcademicCard({ data, error, loading }: AcademicCardProps) {
   return (
     <article className="result-card academic-card" aria-labelledby="academic-title">
       <header className="card-header">
@@ -34,7 +59,17 @@ export function AcademicCard({ data }: AcademicCardProps) {
         )}
       </header>
 
-      {data ? (
+      {loading ? (
+        <div className="service-state" role="status" aria-live="polite">
+          <span className="loading-spinner" aria-hidden="true" />
+          <span>Đang tải thông tin học vụ...</span>
+        </div>
+      ) : error ? (
+        <div className="service-state service-error-state" role="alert">
+          <strong>Không thể tải thông tin học vụ</strong>
+          <span>{getErrorMessage(error)}</span>
+        </div>
+      ) : data ? (
         <dl className="detail-list">
           <div className="detail-row detail-row-emphasis">
             <dt>Mã sinh viên</dt>

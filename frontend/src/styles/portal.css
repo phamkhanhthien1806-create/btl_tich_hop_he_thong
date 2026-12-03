@@ -286,6 +286,54 @@ h1 {
   border-color: #cbd6e8;
 }
 
+.button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.service-state {
+  min-height: 270px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: #78869a;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.service-error-state {
+  color: #a94854;
+  background: #fffafa;
+}
+
+.service-error-state strong {
+  color: #923744;
+  font-size: 13px;
+}
+
+.service-error-state span {
+  max-width: 290px;
+}
+
+.loading-spinner {
+  width: 25px;
+  height: 25px;
+  border: 3px solid #e8edf7;
+  border-top-color: #5074df;
+  border-radius: 50%;
+  animation: spin 750ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .demo-notice {
   margin: 10px 2px 0;
   color: #8a96a8;
@@ -606,6 +654,10 @@ h1 {
   }
 
   .empty-state {
+    min-height: 220px;
+  }
+
+  .service-state {
     min-height: 220px;
   }
 }

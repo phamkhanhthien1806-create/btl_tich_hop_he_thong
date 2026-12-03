@@ -1,29 +1,80 @@
-import { useState } from 'react';
-import academicMock from './mocks/academic.json';
-import financeMock from './mocks/finance.json';
+import { useRef, useState } from 'react';
 import { AcademicCard } from './components/AcademicCard';
 import { FinanceCard } from './components/FinanceCard';
 import { SearchBar } from './components/SearchBar';
+import { getAcademicStudent } from './services/academicService';
+import { ApiRequestError } from './services/apiRequest';
+import { getFinanceTuition } from './services/financeService';
 import './styles/portal.css';
+import type { LookupResult } from './types/lookup';
+import { createEmptyLookupResult } from './types/lookup';
+import type { AcademicStudent, FinanceTuition } from './types/portal';
 
 export default function App() {
   const [studentId, setStudentId] = useState('');
-  const [showMockData, setShowMockData] = useState(false);
+  const [academicResult, setAcademicResult] = useState<LookupResult<AcademicStudent>>(
+    createEmptyLookupResult<AcademicStudent>(),
+  );
+  const [financeResult, setFinanceResult] = useState<LookupResult<FinanceTuition>>(
+    createEmptyLookupResult<FinanceTuition>(),
+  );
+  const [hasSearched, setHasSearched] = useState(false);
+  const requestId = useRef(0);
 
   function handleStudentIdChange(value: string) {
     setStudentId(value);
-    setShowMockData(false);
+    requestId.current += 1;
+    setAcademicResult(createEmptyLookupResult());
+    setFinanceResult(createEmptyLookupResult());
+    setHasSearched(false);
   }
 
-  function handleSearch(normalizedStudentId: string) {
+  async function handleSearch(normalizedStudentId: string) {
+    const activeRequestId = ++requestId.current;
     setStudentId(normalizedStudentId);
-    setShowMockData(true);
+    setAcademicResult({ data: null, error: null, loading: true });
+    setFinanceResult({ data: null, error: null, loading: true });
+    setHasSearched(false);
+
+    const [academicResponse, financeResponse] = await Promise.allSettled([
+      getAcademicStudent(normalizedStudentId),
+      getFinanceTuition(normalizedStudentId),
+    ]);
+
+    if (activeRequestId !== requestId.current) {
+      return;
+    }
+
+    setAcademicResult(
+      academicResponse.status === 'fulfilled'
+        ? { data: academicResponse.value, error: null, loading: false }
+        : {
+            data: null,
+            error: toApiRequestError(academicResponse.reason),
+            loading: false,
+          },
+    );
+    setFinanceResult(
+      financeResponse.status === 'fulfilled'
+        ? { data: financeResponse.value, error: null, loading: false }
+        : {
+            data: null,
+            error: toApiRequestError(financeResponse.reason),
+            loading: false,
+          },
+    );
+    setHasSearched(true);
   }
 
   function handleReset() {
+    requestId.current += 1;
     setStudentId('');
-    setShowMockData(false);
+    setAcademicResult(createEmptyLookupResult());
+    setFinanceResult(createEmptyLookupResult());
+    setHasSearched(false);
   }
+
+  const isLoading = academicResult.loading || financeResult.loading;
 
   return (
     <div className="portal-shell">
@@ -55,12 +106,13 @@ export default function App() {
 
         <SearchBar
           studentId={studentId}
+          isLoading={isLoading}
           onStudentIdChange={handleStudentIdChange}
           onSearch={handleSearch}
           onReset={handleReset}
         />
         <p className="demo-notice">
-          FE-02 dùng mock B24DCCC001 để xem trước giao diện; chưa kết nối API.
+          Kết quả được tải trực tiếp từ dịch vụ học vụ và tài chính.
         </p>
 
         <section className="results-section" aria-labelledby="results-title">
@@ -69,17 +121,25 @@ export default function App() {
               <span className="section-kicker">HỒ SƠ CỦA BẠN</span>
               <h2 id="results-title">Thông tin tổng hợp</h2>
             </div>
-            {showMockData && (
+            {hasSearched && (
               <span className="sample-indicator">
                 <span className="sample-indicator-dot" />
-                Dữ liệu mẫu
+                Kết quả tra cứu
               </span>
             )}
           </div>
 
           <div className="results-grid">
-            <AcademicCard data={showMockData ? academicMock.data : null} />
-            <FinanceCard data={showMockData ? financeMock.data : null} />
+            <AcademicCard
+              data={academicResult.data}
+              error={academicResult.error}
+              loading={academicResult.loading}
+            />
+            <FinanceCard
+              data={financeResult.data}
+              error={financeResult.error}
+              loading={financeResult.loading}
+            />
           </div>
         </section>
 
@@ -89,5 +149,16 @@ export default function App() {
         </footer>
       </main>
     </div>
+  );
+}
+
+function toApiRequestError(error: unknown): ApiRequestError {
+  if (error instanceof ApiRequestError) {
+    return error;
+  }
+
+  return new ApiRequestError(
+    error instanceof Error ? error.message : 'Unexpected API request failure.',
+    'invalid-response',
   );
 }

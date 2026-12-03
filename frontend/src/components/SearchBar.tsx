@@ -3,6 +3,7 @@ import { validateStudentId } from '../utils/studentIdValidation';
 
 interface SearchBarProps {
   studentId: string;
+  isLoading: boolean;
   onStudentIdChange: (value: string) => void;
   onSearch: (studentId: string) => void;
   onReset: () => void;
@@ -10,6 +11,7 @@ interface SearchBarProps {
 
 export function SearchBar({
   studentId,
+  isLoading,
   onStudentIdChange,
   onSearch,
   onReset,
@@ -69,17 +71,22 @@ export function SearchBar({
             aria-describedby={validationMessage ? 'student-id-error' : undefined}
           />
         </div>
-        <button className="button button-primary" type="submit">
+        <button
+          className="button button-primary"
+          type="submit"
+          disabled={isLoading}
+        >
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <circle cx="8.8" cy="8.8" r="5.6" />
             <path d="m13 13 4 4" />
           </svg>
-          Tra cứu
+          {isLoading ? 'Đang tra cứu...' : 'Tra cứu'}
         </button>
         <button
           className="button button-secondary"
           type="button"
           onClick={handleReset}
+          disabled={isLoading}
         >
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path d="M4.5 7A6 6 0 1 1 4 11" />
