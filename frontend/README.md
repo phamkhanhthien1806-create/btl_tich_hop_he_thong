@@ -1,4 +1,4 @@
-# Student Portal Frontend — FE-01 đến FE-05
+# Student Portal Frontend — FE-01 đến FE-06
 
 ## Hiện trạng môi trường
 
@@ -24,6 +24,11 @@ Mỗi thẻ chỉ hiển thị retry cho lỗi của chính dịch vụ đó; re
 dịch vụ đã thành công. Thay đổi mã hoặc làm mới sẽ xóa kết quả hiện tại và làm
 vô hiệu hóa mọi response thuộc lượt tra cứu cũ, tránh render dữ liệu sai sinh viên.
 Timeout vẫn được áp dụng riêng từng request ở mức 5000ms bởi API service.
+
+## FE-06 — Request Flow / Sequence Diagram
+
+Sơ đồ Mermaid, thuyết minh luồng, đối chiếu API Contract/Frontend và bảng nghiệm thu
+nằm trong [docs/FE-06-request-flow.md](./docs/FE-06-request-flow.md).
 
 ## API Contract ghi nhận từ SRS
 
