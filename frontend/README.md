@@ -1,4 +1,4 @@
-# Student Portal Frontend — FE-01
+# Student Portal Frontend — FE-01 & FE-02
 
 ## Hiện trạng môi trường
 
@@ -6,7 +6,8 @@
 - Công nghệ hiện có: React 19, TypeScript 5.9, Vite 7.
 - Môi trường kiểm tra: Node.js 22.22.1, npm 10.9.4.
 - Package manager: npm; dependencies đã có trong `package-lock.json`.
-- FE-01 chỉ chuẩn bị cấu trúc, cấu hình và dữ liệu mẫu; chưa triển khai giao diện hoặc gọi API.
+- FE-01 chuẩn bị cấu trúc, cấu hình và dữ liệu mẫu. FE-02 bổ sung giao diện tra cứu responsive, hiện dùng dữ liệu mẫu để xem trước.
+- Chưa triển khai validation (FE-03) hoặc kết nối API thật (FE-04).
 
 ## Phạm vi Frontend theo SRS
 
@@ -48,7 +49,7 @@ frontend/
     └── vite-env.d.ts
 ```
 
-`components/`, `services/`, `styles/`, `utils/` và `assets/` hiện là các vùng mở rộng cho task tiếp theo; chưa có giao diện hoặc service nghiệp vụ trong FE-01.
+`components/` chứa SearchBar và hai thẻ kết quả độc lập. `styles/` chứa stylesheet responsive; `utils/` chứa format ngày/tiền. `services/` và `assets/` hiện để dành cho task tiếp theo.
 
 ## Cấu hình API
 
@@ -64,8 +65,10 @@ frontend/
 
 ## Checklist yêu cầu kỹ thuật cho các task tiếp theo
 
+- [x] Tạo ô mã sinh viên, nút Tra cứu/Làm mới và hai khu vực kết quả độc lập.
+- [x] Có trạng thái ban đầu trống, hướng dẫn cho người dùng và bố cục responsive desktop/mobile.
+- [x] Dùng mock data để xác minh hiển thị cả hai thẻ.
 - [ ] Validation: trim, uppercase, không rỗng, 10 ký tự và regex; input sai không gửi request.
-- [ ] Tạo ô mã sinh viên, nút Tra cứu/Làm mới và hai khu vực kết quả độc lập.
 - [ ] Dùng đúng URL, HTTP method và JSON camelCase trong API Contract đã được SV1/SV2 xác nhận.
 - [ ] Gọi Academic và Finance đồng thời; kết quả một dịch vụ không bị mất khi dịch vụ kia lỗi.
 - [ ] Timeout 5000ms riêng cho mỗi request; phân biệt 400, 404, 503, Network Error và Timeout.
@@ -86,6 +89,8 @@ npm run dev
 ```
 
 Vite mặc định phục vụ tại `http://localhost:5173`. Nếu cần URL khác cho backend, sao chép `.env.example` thành `.env.local`, chỉnh hai biến base URL rồi khởi động lại Vite. Cấu hình URL không làm cho API hoạt động nếu backend chưa chạy.
+
+Trong FE-02, nút Tra cứu chỉ hiển thị mock `B24DCCC001`; nút Làm mới xóa nội dung và đưa hai thẻ về trạng thái trống. Chưa có kiểm tra giá trị nhập hoặc request tới backend.
 
 Kiểm tra build:
 
