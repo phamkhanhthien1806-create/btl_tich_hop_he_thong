@@ -1,0 +1,13 @@
+{
+  "status": "success",
+  "service": "academic-service",
+  "data": {
+    "studentId": "B24DCCC001",
+    "fullName": "Nguyễn Văn An",
+    "dateOfBirth": "2006-05-14",
+    "gender": "Nam",
+    "className": "D24CQCC01-B",
+    "major": "Công nghệ thông tin",
+    "academicStatus": "Đang học"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "status": "success",
+  "service": "finance-service",
+  "data": {
+    "studentId": "B24DCCC001",
+    "semester": "2026-1",
+    "totalFee": 15000000,
+    "paidAmount": 10000000,
+    "remainingDebt": 5000000,
+    "currency": "VND",
+    "dueDate": "2026-12-30",
+    "paymentStatus": "Còn nợ"
+  }
+}
