@@ -103,7 +103,7 @@ frontend/
 - [x] Không giữ dữ liệu sinh viên trước đó khi tra cứu mã mới; lỗi API không làm crash giao diện.
 - [x] Hiển thị ngày theo `DD/MM/YYYY`, tiền theo định dạng VND và trạng thái theo SRS.
 - [x] Backend bật CORS; đã xác nhận request từ Vite và hai profile API chạy độc lập.
-- [x] Đã kiểm thử success, 404 partial, 400, 503, Network Error và timeout trên trình duyệt.
+- [x] Đã kiểm thử success, 404 partial, invalid input và Network Error với API thật; các kịch bản 400/503 và timeout bằng mock được ghi riêng trong [FE-07 test results](./docs/FE-07-test-results.md).
 
 ## Hướng dẫn chạy Frontend
 
@@ -111,32 +111,39 @@ Mở PowerShell tại thư mục repository:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Vite mặc định phục vụ tại `http://localhost:5173`. Nếu cần URL khác cho backend, sao chép `.env.example` thành `.env.local`, chỉnh hai biến base URL rồi khởi động lại Vite. Cấu hình URL không làm cho API hoạt động nếu backend chưa chạy.
+Yêu cầu môi trường đã kiểm tra: Node.js 22.22.1 và npm 10.9.4. Vite mặc định phục vụ tại `http://localhost:5173`. Nếu cần URL khác cho backend, sao chép `.env.example` thành `.env.local` bằng `Copy-Item .env.example .env.local`, chỉnh hai biến base URL rồi khởi động lại Vite. `.env.local` được bỏ qua bởi Git; không đưa thông tin bí mật vào biến `VITE_*` vì các giá trị này được đóng gói vào mã phía trình duyệt. Cấu hình URL không làm cho API hoạt động nếu backend chưa chạy.
 
 ## Chạy các dịch vụ local
 
-Mở hai terminal PowerShell riêng tại thư mục `backend\tichhopapi`:
+Từ thư mục repository, build và kiểm thử Backend (cần JDK 21):
 
 ```powershell
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=academic" "-Dspring-boot.run.arguments=--server.port=8001"
+cd backend\tichhopapi
+.\mvnw.cmd test package
+```
+
+Mở hai terminal PowerShell riêng tại `backend\tichhopapi`, chạy mỗi lệnh trong terminal riêng:
+
+```powershell
+java -jar .\target\tichhopapi-0.0.1-SNAPSHOT.jar --spring.profiles.active=academic
 ```
 
 ```powershell
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=finance" "-Dspring-boot.run.arguments=--server.port=8002"
+java -jar .\target\tichhopapi-0.0.1-SNAPSHOT.jar --spring.profiles.active=finance
 ```
 
-Sau đó chạy Frontend từ terminal khác:
+Hai profile lần lượt nghe tại cổng 8001 và 8002. Sau đó mở terminal khác tại thư mục repository để chạy Frontend:
 
 ```powershell
 cd frontend
 npm run dev
 ```
 
-Nhập `B24DCCC001` để thấy cả hai kết quả; `B24DCCC004` minh họa Academic thành công trong khi Finance trả 404. API backend bật CORS cho `/api/**`. Nếu không thể kết nối, kiểm tra hai process/port và cấu hình CORS; Portal hiển thị lỗi dịch vụ ở đúng thẻ, không thay bằng mock.
+Nhập `B24DCCC001` để thấy cả hai kết quả; `B24DCCC004` minh họa Academic thành công trong khi Finance trả 404. API backend bật CORS cho `/api/**`. Nếu không thể kết nối, kiểm tra hai process/port và cấu hình CORS; Portal hiển thị lỗi dịch vụ ở đúng thẻ, không thay bằng mock. Xem thêm hướng dẫn Backend trong [backend README](../backend/tichhopapi/README.md).
 
 Kiểm tra build:
 
@@ -166,9 +173,9 @@ npm test
 | 2 | Gửi studentId đã validation/chuẩn hóa | Nhập ` b24dccc001 ` gửi `B24DCCC001` tới cả hai API | Đạt |
 | 3 | Hai API được gọi đồng thời, timeout độc lập 5000ms | Cả hai request phát cùng lượt; mô phỏng Academic chậm cho thấy lỗi timeout sau khoảng 5.5 giây, Finance vẫn thành công | Đạt |
 | 4 | Parse response và map dữ liệu | Backend trả HTTP 200, envelope và field đúng; tên, công nợ hiển thị đúng | Đạt |
-| 5 | Phân biệt HTTP/Network/Timeout và partial rendering | Đã thử 400, 404, 503, Network Error, timeout; thẻ còn lại vẫn hiển thị dữ liệu khi dịch vụ kia lỗi | Đạt |
+| 5 | Phân biệt HTTP/Network/Timeout và partial rendering | Backend thật: 404 và Network Error; Browser mock: 400, 503 và timeout; thẻ còn lại vẫn giữ dữ liệu | Đạt |
 | 6 | CORS và API chạy local | Đã truy cập hai API từ Vite ở `localhost:5173`; backend cho phép CORS `*` | Đạt |
-| 7 | Kiểm thử service Frontend | `npm test`: 4 test qua, gồm schema/URL, HTTP error, network error, timeout | Đạt |
+| 7 | Kiểm thử service và UI state Frontend | `npm test`: 2 files, 7 tests passed (xác nhận lại ở FE-08) | Đạt |
 | 8 | FE build và Backend test | `npm run build`, `.\mvnw.cmd test` thành công | Đạt |
 
 ## Kiểm tra FE-05
@@ -176,5 +183,12 @@ npm test
 `npm test` kiểm tra phân loại UI state và API error. Browser mock đã xác minh initial,
 validation không gọi API, full success, partial 404, retry độc lập, 400/503,
 Network Error, timeout 5000ms, khóa submit khi loading và loại bỏ response cũ.
-Backend thật chưa sẵn sàng tại thời điểm kiểm tra; chạy lại khi cả hai profile
-`academic` và `finance` đang hoạt động.
+FE-08 đã chạy lại với hai Backend profile thật cho success, not-found, partial
+rendering, validation và Finance connection failure. Xem [FE-08 handover report](./docs/FE-08-handover.md);
+Browser-to-Backend E2E cho delay/timeout và xác nhận nghiệm thu cuối của SV1 vẫn còn chờ.
+
+## FE-08 — Đóng gói và bàn giao
+
+- Hướng dẫn cài đặt/chạy, cấu hình API, Request Flow và kết quả kiểm thử được liên kết tại [docs/FE-08-handover.md](./docs/FE-08-handover.md).
+- Ảnh chụp UI cho các luồng real-API success, not-found, partial, invalid input và service unavailable nằm trong `docs/fe08-evidence/`.
+- FE-08 chưa được đánh dấu nghiệm thu cuối: còn chờ kiểm thử Browser-to-Backend cho timeout và xác nhận của SV1/SV2.

@@ -131,7 +131,7 @@
 ## Hướng dẫn chụp ảnh bằng chứng
 
 1. Mở `http://127.0.0.1:5173/` trên Chrome/Edge. Bấm **F12**; mở **Network**, bật **Preserve log**, bật **Disable cache**, rồi xóa log trước mỗi Test Case. Mở thêm **Console** để ghi nhận lỗi.
-2. Chụp ảnh bằng **Win+Shift+S** hoặc công cụ chụp màn hình. Để bằng chứng dễ nghiệm thu, ảnh nên thấy mã đầu vào, hai thẻ kết quả và các dòng request/status liên quan. Tạo `frontend/docs/fe07-evidence/` nếu cần lưu ảnh trong repo, rồi đặt tên `TC-01.png` … `TC-08.png`. Ảnh chưa được lưu vào workspace trong lượt kiểm thử này.
+2. Ảnh UI đã lưu trong [`fe08-evidence/`](./fe08-evidence/) cho TC-01, TC-03, TC-04, TC-05 và TC-06. Các ảnh thể hiện trạng thái Portal; kết quả HTTP/request được ghi trong [báo cáo FE-08](./FE-08-handover.md), không hiển thị Network panel trong ảnh. Chụp bổ sung TC-02, TC-07 và TC-08 nếu cần lưu trọn bộ ảnh nghiệm thu.
 3. Với TC-01/02: chụp hai thẻ dữ liệu và Network có đủ hai GET 200.
 4. Với TC-03: chụp hai thông báo 404 có `B24DCCC999` và Network có hai response 404.
 5. Với TC-04: chụp thông tin Academic của Dung cùng lỗi Finance có `B24DCCC004`; Network cho thấy 200/404.
