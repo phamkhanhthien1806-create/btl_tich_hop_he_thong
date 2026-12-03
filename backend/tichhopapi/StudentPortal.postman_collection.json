@@ -1,0 +1,435 @@
+{
+  "info": {
+    "name": "Student Portal – Backend API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "academicUrl",
+      "value": "http://localhost:8001"
+    },
+    {
+      "key": "financeUrl",
+      "value": "http://localhost:8002"
+    }
+  ],
+  "item": [
+    {
+      "name": "TC-01 · Còn nợ",
+      "item": [
+        {
+          "name": "B24DCCC001",
+          "request": {
+            "method": "GET",
+            "url": "{{academicUrl}}/api/academic/students/B24DCCC001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B24DCCC001",
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.data.remainingDebt).to.eql(5000000); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC-02 · Đã đóng đủ",
+      "item": [
+        {
+          "name": "B24DCCC002",
+          "request": {
+            "method": "GET",
+            "url": "{{academicUrl}}/api/academic/students/B24DCCC002"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B24DCCC002",
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC002"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.data.remainingDebt).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC-03 · Không tìm thấy",
+      "item": [
+        {
+          "name": "B24DCCC999",
+          "request": {
+            "method": "GET",
+            "url": "{{academicUrl}}/api/academic/students/B24DCCC999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.errorCode).to.eql(\"STUDENT_NOT_FOUND\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B24DCCC999",
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.errorCode).to.eql(\"STUDENT_NOT_FOUND\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC-04 · Dữ liệu lệch",
+      "item": [
+        {
+          "name": "B24DCCC004",
+          "request": {
+            "method": "GET",
+            "url": "{{academicUrl}}/api/academic/students/B24DCCC004"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B24DCCC004",
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC004"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.errorCode).to.eql(\"STUDENT_NOT_FOUND\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B24DCCC005",
+          "request": {
+            "method": "GET",
+            "url": "{{academicUrl}}/api/academic/students/B24DCCC005"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.errorCode).to.eql(\"STUDENT_NOT_FOUND\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B24DCCC005",
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC005"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.data.remainingDebt).to.eql(1000000); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC-05 · Đầu vào sai",
+      "item": [
+        {
+          "name": "123%40abc",
+          "request": {
+            "method": "GET",
+            "url": "{{academicUrl}}/api/academic/students/123%40abc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.errorCode).to.eql(\"INVALID_INPUT\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "",
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/api/finance/tuition/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.errorCode).to.eql(\"INVALID_INPUT\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Số tiền bằng 0",
+          "request": {
+            "method": "POST",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC001/pay",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amount\":0}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.errorCode).to.eql(\"INVALID_INPUT\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC-06 · Giả lập Finance gián đoạn",
+      "item": [
+        {
+          "name": "B24DCCC001",
+          "request": {
+            "method": "GET",
+            "url": "{{academicUrl}}/api/academic/students/B24DCCC001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B24DCCC001?unavailable=true",
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC001?unavailable=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.errorCode).to.eql(\"SERVICE_UNAVAILABLE\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC-07 · Giả lập Academic chậm",
+      "item": [
+        {
+          "name": "Độ trễ 6 giây",
+          "request": {
+            "method": "GET",
+            "url": "{{academicUrl}}/api/academic/students/B24DCCC001?delay=6000"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(pm.response.responseTime).to.be.at.least(6000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B24DCCC001",
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.data.remainingDebt).to.eql(5000000); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC-08 · Cập nhật thanh toán",
+      "item": [
+        {
+          "name": "Thanh toán 5 triệu",
+          "request": {
+            "method": "POST",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC001/pay",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amount\":5000000}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.data.remainingDebt).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B24DCCC001",
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/api/finance/tuition/B24DCCC001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON theo đặc tả\", () => { const body = pm.response.json(); pm.expect(body.data.remainingDebt).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
