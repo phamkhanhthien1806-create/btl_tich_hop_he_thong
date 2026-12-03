@@ -209,10 +209,12 @@ export default function App() {
           <div className="results-grid">
             <AcademicCard
               state={academicState}
+              studentId={studentId}
               onRetry={() => handleRetry('academic')}
             />
             <FinanceCard
               state={financeState}
+              studentId={studentId}
               onRetry={() => handleRetry('finance')}
             />
           </div>

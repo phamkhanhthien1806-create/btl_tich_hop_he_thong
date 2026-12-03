@@ -5,10 +5,11 @@ import { formatDate } from '../utils/formatters';
 
 interface AcademicCardProps {
   state: LookupState<AcademicStudent>;
+  studentId: string;
   onRetry: () => void;
 }
 
-function getErrorMessage(error: ApiRequestError): string {
+function getErrorMessage(error: ApiRequestError, studentId: string): string {
   if (error.kind === 'timeout') {
     return 'Dịch vụ Đào tạo không phản hồi trong thời gian chờ 5000ms.';
   }
@@ -22,7 +23,7 @@ function getErrorMessage(error: ApiRequestError): string {
     return 'Dịch vụ Đào tạo từ chối mã sinh viên (HTTP 400).';
   }
   if (error.status === 404) {
-    return 'Không tìm thấy thông tin học vụ cho mã sinh viên này.';
+    return `Không tìm thấy thông tin học vụ cho mã ${studentId}.`;
   }
   if (error.status === 503) {
     return 'Dịch vụ Đào tạo tạm thời không phản hồi (HTTP 503).';
@@ -30,7 +31,7 @@ function getErrorMessage(error: ApiRequestError): string {
   return `Dịch vụ Đào tạo trả về lỗi HTTP ${error.status ?? 'không xác định'}.`;
 }
 
-export function AcademicCard({ state, onRetry }: AcademicCardProps) {
+export function AcademicCard({ state, studentId, onRetry }: AcademicCardProps) {
   const data = state.status === 'success' ? state.data : null;
   return (
     <article className="result-card academic-card" aria-labelledby="academic-title">
@@ -72,7 +73,7 @@ export function AcademicCard({ state, onRetry }: AcademicCardProps) {
               ? 'Không tìm thấy thông tin học vụ'
               : 'Không thể tải thông tin học vụ'}
           </strong>
-          <span>{getErrorMessage(state.error)}</span>
+          <span>{getErrorMessage(state.error, studentId)}</span>
           <button
             className="button button-retry"
             type="button"

@@ -5,10 +5,11 @@ import { formatCurrency, formatDate } from '../utils/formatters';
 
 interface FinanceCardProps {
   state: LookupState<FinanceTuition>;
+  studentId: string;
   onRetry: () => void;
 }
 
-function getErrorMessage(error: ApiRequestError): string {
+function getErrorMessage(error: ApiRequestError, studentId: string): string {
   if (error.kind === 'timeout') {
     return 'Dịch vụ Tài chính không phản hồi trong thời gian chờ 5000ms.';
   }
@@ -22,7 +23,7 @@ function getErrorMessage(error: ApiRequestError): string {
     return 'Dịch vụ Tài chính từ chối mã sinh viên (HTTP 400).';
   }
   if (error.status === 404) {
-    return 'Không tìm thấy thông tin học phí cho mã sinh viên này.';
+    return `Không tìm thấy thông tin học phí cho mã ${studentId}.`;
   }
   if (error.status === 503) {
     return 'Dịch vụ Tài chính tạm thời không phản hồi (HTTP 503).';
@@ -30,7 +31,7 @@ function getErrorMessage(error: ApiRequestError): string {
   return `Dịch vụ Tài chính trả về lỗi HTTP ${error.status ?? 'không xác định'}.`;
 }
 
-export function FinanceCard({ state, onRetry }: FinanceCardProps) {
+export function FinanceCard({ state, studentId, onRetry }: FinanceCardProps) {
   const data = state.status === 'success' ? state.data : null;
   return (
     <article className="result-card finance-card" aria-labelledby="finance-title">
@@ -74,7 +75,7 @@ export function FinanceCard({ state, onRetry }: FinanceCardProps) {
               ? 'Không tìm thấy thông tin học phí'
               : 'Không thể tải thông tin học phí'}
           </strong>
-          <span>{getErrorMessage(state.error)}</span>
+          <span>{getErrorMessage(state.error, studentId)}</span>
           <button
             className="button button-retry"
             type="button"
