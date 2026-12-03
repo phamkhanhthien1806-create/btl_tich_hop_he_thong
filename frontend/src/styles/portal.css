@@ -319,6 +319,20 @@ h1 {
   max-width: 290px;
 }
 
+.button-retry {
+  height: 36px;
+  margin-top: 5px;
+  padding: 0 14px;
+  color: #a94854;
+  background: #fff;
+  border-color: #e8c5c9;
+}
+
+.button-retry:hover {
+  background: #fff4f5;
+  border-color: #dca9af;
+}
+
 .loading-spinner {
   width: 25px;
   height: 25px;

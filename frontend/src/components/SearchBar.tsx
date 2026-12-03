@@ -20,6 +20,9 @@ export function SearchBar({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isLoading) {
+      return;
+    }
 
     const result = validateStudentId(studentId);
     if (!result.valid) {

@@ -1,4 +1,4 @@
-# Student Portal Frontend — FE-01 đến FE-04
+# Student Portal Frontend — FE-01 đến FE-05
 
 ## Hiện trạng môi trường
 
@@ -15,6 +15,15 @@
 - Hiển thị độc lập kết quả Academic và Finance.
 - Gọi hai API tra cứu, cung cấp loading, kết quả một phần, thông báo lỗi và thử lại.
 - Không kết nối trực tiếp cơ sở dữ liệu; không xây dựng chức năng thanh toán POST trên Portal.
+
+## FE-05 — UI state và xử lý lỗi
+
+Academic và Finance giữ state độc lập theo các trạng thái `idle`, `loading`,
+`success`, `not-found`, `service-error`, `network-error`, `timeout` và `error`.
+Mỗi thẻ chỉ hiển thị retry cho lỗi của chính dịch vụ đó; retry không gọi lại
+dịch vụ đã thành công. Thay đổi mã hoặc làm mới sẽ xóa kết quả hiện tại và làm
+vô hiệu hóa mọi response thuộc lượt tra cứu cũ, tránh render dữ liệu sai sinh viên.
+Timeout vẫn được áp dụng riêng từng request ở mức 5000ms bởi API service.
 
 ## API Contract ghi nhận từ SRS
 
@@ -85,7 +94,7 @@ frontend/
 - [x] Dùng đúng GET endpoint, response envelope và JSON camelCase; đã kiểm tra backend thực tế.
 - [x] Gọi Academic và Finance đồng thời; kết quả một dịch vụ không mất khi dịch vụ kia lỗi.
 - [x] Timeout 5000ms riêng cho mỗi request; phân biệt HTTP 400/404/503, Network Error và Timeout.
-- [x] Hiển thị loading, success, partial/not-found và service/timeout errors độc lập; nút retry còn thuộc FE-05.
+- [x] Hiển thị loading, success, partial/not-found và service/timeout errors độc lập; mỗi thẻ có nút retry riêng.
 - [x] Không giữ dữ liệu sinh viên trước đó khi tra cứu mã mới; lỗi API không làm crash giao diện.
 - [x] Hiển thị ngày theo `DD/MM/YYYY`, tiền theo định dạng VND và trạng thái theo SRS.
 - [x] Backend bật CORS; đã xác nhận request từ Vite và hai profile API chạy độc lập.
@@ -157,4 +166,10 @@ npm test
 | 7 | Kiểm thử service Frontend | `npm test`: 4 test qua, gồm schema/URL, HTTP error, network error, timeout | Đạt |
 | 8 | FE build và Backend test | `npm run build`, `.\mvnw.cmd test` thành công | Đạt |
 
-Retry control tiếp tục thuộc FE-05; hiện đã xác nhận bằng build, test service và kiểm thử browser cho FE-04.
+## Kiểm tra FE-05
+
+`npm test` kiểm tra phân loại UI state và API error. Browser mock đã xác minh initial,
+validation không gọi API, full success, partial 404, retry độc lập, 400/503,
+Network Error, timeout 5000ms, khóa submit khi loading và loại bỏ response cũ.
+Backend thật chưa sẵn sàng tại thời điểm kiểm tra; chạy lại khi cả hai profile
+`academic` và `finance` đang hoạt động.

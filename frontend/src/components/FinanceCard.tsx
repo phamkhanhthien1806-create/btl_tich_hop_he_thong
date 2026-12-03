@@ -1,11 +1,11 @@
 import type { FinanceTuition } from '../types/portal';
 import type { ApiRequestError } from '../services/apiRequest';
+import type { LookupState } from '../types/lookup';
 import { formatCurrency, formatDate } from '../utils/formatters';
 
 interface FinanceCardProps {
-  data: FinanceTuition | null;
-  error: ApiRequestError | null;
-  loading: boolean;
+  state: LookupState<FinanceTuition>;
+  onRetry: () => void;
 }
 
 function getErrorMessage(error: ApiRequestError): string {
@@ -25,12 +25,13 @@ function getErrorMessage(error: ApiRequestError): string {
     return 'Không tìm thấy thông tin học phí cho mã sinh viên này.';
   }
   if (error.status === 503) {
-    return 'Dịch vụ Tài chính hiện không khả dụng (HTTP 503).';
+    return 'Dịch vụ Tài chính tạm thời không phản hồi (HTTP 503).';
   }
   return `Dịch vụ Tài chính trả về lỗi HTTP ${error.status ?? 'không xác định'}.`;
 }
 
-export function FinanceCard({ data, error, loading }: FinanceCardProps) {
+export function FinanceCard({ state, onRetry }: FinanceCardProps) {
+  const data = state.status === 'success' ? state.data : null;
   return (
     <article className="result-card finance-card" aria-labelledby="finance-title">
       <header className="card-header">
@@ -61,15 +62,27 @@ export function FinanceCard({ data, error, loading }: FinanceCardProps) {
         )}
       </header>
 
-      {loading ? (
+      {state.status === 'loading' ? (
         <div className="service-state" role="status" aria-live="polite">
           <span className="loading-spinner" aria-hidden="true" />
           <span>Đang tải thông tin học phí...</span>
         </div>
-      ) : error ? (
+      ) : state.status !== 'idle' && state.status !== 'success' ? (
         <div className="service-state service-error-state" role="alert">
-          <strong>Không thể tải thông tin học phí</strong>
-          <span>{getErrorMessage(error)}</span>
+          <strong>
+            {state.status === 'not-found'
+              ? 'Không tìm thấy thông tin học phí'
+              : 'Không thể tải thông tin học phí'}
+          </strong>
+          <span>{getErrorMessage(state.error)}</span>
+          <button
+            className="button button-retry"
+            type="button"
+            onClick={onRetry}
+            aria-label="Thử lại thông tin học phí"
+          >
+            Thử lại
+          </button>
         </div>
       ) : data ? (
         <dl className="detail-list">

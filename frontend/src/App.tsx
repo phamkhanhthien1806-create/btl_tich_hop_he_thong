@@ -6,75 +6,152 @@ import { getAcademicStudent } from './services/academicService';
 import { ApiRequestError } from './services/apiRequest';
 import { getFinanceTuition } from './services/financeService';
 import './styles/portal.css';
-import type { LookupResult } from './types/lookup';
-import { createEmptyLookupResult } from './types/lookup';
+import type { LookupState } from './types/lookup';
+import {
+  createEmptyLookupState,
+  createLookupErrorState,
+} from './types/lookup';
 import type { AcademicStudent, FinanceTuition } from './types/portal';
+
+type LookupService = 'academic' | 'finance';
 
 export default function App() {
   const [studentId, setStudentId] = useState('');
-  const [academicResult, setAcademicResult] = useState<LookupResult<AcademicStudent>>(
-    createEmptyLookupResult<AcademicStudent>(),
+  const [academicState, setAcademicState] = useState<LookupState<AcademicStudent>>(
+    createEmptyLookupState<AcademicStudent>(),
   );
-  const [financeResult, setFinanceResult] = useState<LookupResult<FinanceTuition>>(
-    createEmptyLookupResult<FinanceTuition>(),
+  const [financeState, setFinanceState] = useState<LookupState<FinanceTuition>>(
+    createEmptyLookupState<FinanceTuition>(),
   );
   const [hasSearched, setHasSearched] = useState(false);
-  const requestId = useRef(0);
+  const searchGeneration = useRef(0);
+  const requestAttempts = useRef({ academic: 0, finance: 0 });
+  const activeRequests = useRef({ academic: false, finance: false });
+  const currentLookupStudentId = useRef('');
 
   function handleStudentIdChange(value: string) {
     setStudentId(value);
-    requestId.current += 1;
-    setAcademicResult(createEmptyLookupResult());
-    setFinanceResult(createEmptyLookupResult());
+    invalidateActiveLookup();
+    setAcademicState(createEmptyLookupState());
+    setFinanceState(createEmptyLookupState());
     setHasSearched(false);
   }
 
   async function handleSearch(normalizedStudentId: string) {
-    const activeRequestId = ++requestId.current;
-    setStudentId(normalizedStudentId);
-    setAcademicResult({ data: null, error: null, loading: true });
-    setFinanceResult({ data: null, error: null, loading: true });
-    setHasSearched(false);
-
-    const [academicResponse, financeResponse] = await Promise.allSettled([
-      getAcademicStudent(normalizedStudentId),
-      getFinanceTuition(normalizedStudentId),
-    ]);
-
-    if (activeRequestId !== requestId.current) {
+    if (activeRequests.current.academic || activeRequests.current.finance) {
       return;
     }
 
-    setAcademicResult(
-      academicResponse.status === 'fulfilled'
-        ? { data: academicResponse.value, error: null, loading: false }
-        : {
-            data: null,
-            error: toApiRequestError(academicResponse.reason),
-            loading: false,
-          },
-    );
-    setFinanceResult(
-      financeResponse.status === 'fulfilled'
-        ? { data: financeResponse.value, error: null, loading: false }
-        : {
-            data: null,
-            error: toApiRequestError(financeResponse.reason),
-            loading: false,
-          },
-    );
+    const generation = ++searchGeneration.current;
+    currentLookupStudentId.current = normalizedStudentId;
+    setStudentId(normalizedStudentId);
+    setAcademicState({ status: 'loading' });
+    setFinanceState({ status: 'loading' });
     setHasSearched(true);
+
+    await Promise.allSettled([
+      loadService(
+        'academic',
+        normalizedStudentId,
+        generation,
+        getAcademicStudent,
+        setAcademicState,
+      ),
+      loadService(
+        'finance',
+        normalizedStudentId,
+        generation,
+        getFinanceTuition,
+        setFinanceState,
+      ),
+    ]);
+  }
+
+  function handleRetry(service: LookupService) {
+    const lookupStudentId = currentLookupStudentId.current;
+    if (!lookupStudentId || activeRequests.current[service]) {
+      return;
+    }
+
+    const generation = searchGeneration.current;
+    if (service === 'academic') {
+      setAcademicState({ status: 'loading' });
+      void loadService(
+        service,
+        lookupStudentId,
+        generation,
+        getAcademicStudent,
+        setAcademicState,
+      );
+      return;
+    }
+
+    setFinanceState({ status: 'loading' });
+    void loadService(
+      service,
+      lookupStudentId,
+      generation,
+      getFinanceTuition,
+      setFinanceState,
+    );
   }
 
   function handleReset() {
-    requestId.current += 1;
+    invalidateActiveLookup();
     setStudentId('');
-    setAcademicResult(createEmptyLookupResult());
-    setFinanceResult(createEmptyLookupResult());
+    setAcademicState(createEmptyLookupState());
+    setFinanceState(createEmptyLookupState());
     setHasSearched(false);
   }
 
-  const isLoading = academicResult.loading || financeResult.loading;
+  async function loadService<T>(
+    service: LookupService,
+    lookupStudentId: string,
+    generation: number,
+    request: (id: string) => Promise<T>,
+    setState: (state: LookupState<T>) => void,
+  ) {
+    const attempt = ++requestAttempts.current[service];
+    activeRequests.current[service] = true;
+
+    try {
+      const data = await request(lookupStudentId);
+      if (isCurrentRequest(service, generation, attempt)) {
+        setState({ status: 'success', data });
+      }
+    } catch (error) {
+      if (isCurrentRequest(service, generation, attempt)) {
+        setState(createLookupErrorState(toApiRequestError(error)));
+      }
+    } finally {
+      if (requestAttempts.current[service] === attempt) {
+        activeRequests.current[service] = false;
+      }
+    }
+  }
+
+  function isCurrentRequest(
+    service: LookupService,
+    generation: number,
+    attempt: number,
+  ) {
+    return (
+      searchGeneration.current === generation &&
+      requestAttempts.current[service] === attempt
+    );
+  }
+
+  function invalidateActiveLookup() {
+    searchGeneration.current += 1;
+    requestAttempts.current.academic += 1;
+    requestAttempts.current.finance += 1;
+    activeRequests.current.academic = false;
+    activeRequests.current.finance = false;
+    currentLookupStudentId.current = '';
+  }
+
+  const isLoading =
+    academicState.status === 'loading' || financeState.status === 'loading';
 
   return (
     <div className="portal-shell">
@@ -131,14 +208,12 @@ export default function App() {
 
           <div className="results-grid">
             <AcademicCard
-              data={academicResult.data}
-              error={academicResult.error}
-              loading={academicResult.loading}
+              state={academicState}
+              onRetry={() => handleRetry('academic')}
             />
             <FinanceCard
-              data={financeResult.data}
-              error={financeResult.error}
-              loading={financeResult.loading}
+              state={financeState}
+              onRetry={() => handleRetry('finance')}
             />
           </div>
         </section>
