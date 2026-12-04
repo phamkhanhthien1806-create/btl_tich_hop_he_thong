@@ -13,8 +13,52 @@ describe('Academic and Finance API services', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it('logs a successful response without exposing the student ID', async () => {
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify(academicMock)),
+    );
+
+    await getAcademicStudent('B24DCCC001');
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      '[Student Portal API] Request started',
+      expect.objectContaining({
+        method: 'GET',
+        url: 'http://localhost:8001/api/academic/students/:studentId',
+        timeoutMs: API_REQUEST_TIMEOUT_MS,
+      }),
+    );
+    expect(infoSpy).toHaveBeenCalledWith(
+      '[Student Portal API] Response received',
+      expect.objectContaining({
+        url: 'http://localhost:8001/api/academic/students/:studentId',
+        status: 200,
+        reachable: true,
+      }),
+    );
+    expect(JSON.stringify(infoSpy.mock.calls)).not.toContain('B24DCCC001');
+  });
+
+  it('logs HTTP errors as responses received from the API', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Not found' }), { status: 404 }),
+    );
+
+    await expect(
+      getJson('http://localhost:8001/api/academic/students/B24DCCC001'),
+    ).rejects.toMatchObject({ kind: 'http', status: 404 });
+
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[Student Portal API] HTTP error response received',
+      expect.objectContaining({ status: 404, reachable: true }),
+    );
   });
 
   it('loads camelCase data from both API response envelopes', async () => {
@@ -56,15 +100,24 @@ describe('Academic and Finance API services', () => {
   });
 
   it('classifies connection failures as network errors', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
     await expect(getJson('http://localhost:8001/unavailable')).rejects.toMatchObject({
       name: 'ApiRequestError',
       kind: 'network',
     });
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[Student Portal API] Request failed',
+      expect.objectContaining({
+        kind: 'network',
+        hint: 'Check backend status, port, and CORS configuration.',
+      }),
+    );
   });
 
   it('aborts a request at the configured timeout', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.useFakeTimers();
     vi.mocked(fetch).mockImplementationOnce(
       (_input, init) =>
@@ -82,5 +135,9 @@ describe('Academic and Finance API services', () => {
 
     await vi.advanceTimersByTimeAsync(API_REQUEST_TIMEOUT_MS);
     await assertion;
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[Student Portal API] Request failed',
+      expect.objectContaining({ kind: 'timeout' }),
+    );
   });
 });

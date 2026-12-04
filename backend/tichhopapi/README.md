@@ -13,6 +13,17 @@ java -version
 
 Mở hai terminal PowerShell trong thư mục đó. Chạy một lệnh ở mỗi terminal:
 
+Chạy trực tiếp bằng Maven Wrapper (không cần build JAR trước):
+
+```powershell
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=academic
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=finance
+```
+
+Hoặc dùng Maven đã cài trên máy bằng `mvn` thay cho `.\mvnw.cmd`. Lệnh cần chạy từ thư mục `backend/tichhopapi`; `mvm` không phải lệnh Maven.
+
+Nếu đã build JAR, tiếp tục dùng:
+
 ```powershell
 java -jar .\target\tichhopapi-0.0.1-SNAPSHOT.jar --spring.profiles.active=academic
 java -jar .\target\tichhopapi-0.0.1-SNAPSHOT.jar --spring.profiles.active=finance

@@ -50,13 +50,36 @@ function getApiErrorBody(value: unknown): ApiErrorBody {
   };
 }
 
+function getSafeRequestUrl(url: string): string {
+  try {
+    const parsedUrl = new URL(url);
+    parsedUrl.pathname = parsedUrl.pathname.replace(
+      /(\/api\/(?:academic\/students|finance\/tuition)\/)[^/]+(?=\/?$)/i,
+      '$1:studentId',
+    );
+    return `${parsedUrl.origin}${parsedUrl.pathname}`;
+  } catch {
+    return '[unparseable URL]';
+  }
+}
+
 export async function getJson(url: string): Promise<unknown> {
   const controller = new AbortController();
+  const safeUrl = getSafeRequestUrl(url);
+  const startedAt = Date.now();
   let timedOut = false;
   const timeoutId = globalThis.setTimeout(() => {
     timedOut = true;
     controller.abort();
   }, API_REQUEST_TIMEOUT_MS);
+
+  if (import.meta.env.DEV) {
+    console.info('[Student Portal API] Request started', {
+      method: 'GET',
+      url: safeUrl,
+      timeoutMs: API_REQUEST_TIMEOUT_MS,
+    });
+  }
 
   try {
     const response = await fetch(url, {
@@ -64,6 +87,24 @@ export async function getJson(url: string): Promise<unknown> {
       headers: { Accept: 'application/json' },
       signal: controller.signal,
     });
+
+    if (import.meta.env.DEV) {
+      const responseDetails = {
+        url: safeUrl,
+        status: response.status,
+        reachable: true,
+        durationMs: Date.now() - startedAt,
+      };
+
+      if (response.ok) {
+        console.info('[Student Portal API] Response received', responseDetails);
+      } else {
+        console.warn(
+          '[Student Portal API] HTTP error response received',
+          responseDetails,
+        );
+      }
+    }
 
     let body: unknown;
     try {
@@ -97,20 +138,46 @@ export async function getJson(url: string): Promise<unknown> {
     return body;
   } catch (error) {
     if (error instanceof ApiRequestError) {
+      if (error.kind === 'invalid-response' && import.meta.env.DEV) {
+        console.error('[Student Portal API] Invalid response', {
+          url: safeUrl,
+          status: error.status,
+          message: error.message,
+        });
+      }
       throw error;
     }
 
     if (timedOut) {
-      throw new ApiRequestError(
+      const timeoutError = new ApiRequestError(
         `Request timed out after ${API_REQUEST_TIMEOUT_MS}ms.`,
         'timeout',
       );
+      if (import.meta.env.DEV) {
+        console.error('[Student Portal API] Request failed', {
+          url: safeUrl,
+          kind: timeoutError.kind,
+          durationMs: Date.now() - startedAt,
+          message: timeoutError.message,
+        });
+      }
+      throw timeoutError;
     }
 
-    throw new ApiRequestError(
+    const networkError = new ApiRequestError(
       error instanceof Error ? error.message : 'Network request failed.',
       'network',
     );
+    if (import.meta.env.DEV) {
+      console.error('[Student Portal API] Request failed', {
+        url: safeUrl,
+        kind: networkError.kind,
+        durationMs: Date.now() - startedAt,
+        message: networkError.message,
+        hint: 'Check backend status, port, and CORS configuration.',
+      });
+    }
+    throw networkError;
   } finally {
     globalThis.clearTimeout(timeoutId);
   }

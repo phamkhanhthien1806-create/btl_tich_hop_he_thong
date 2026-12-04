@@ -79,9 +79,11 @@ frontend/
 - `src/config/api.ts`: base URL, endpoint builder và timeout chung 5000ms.
 - `.env.example`: biến `VITE_ACADEMIC_API_BASE_URL` và `VITE_FINANCE_API_BASE_URL`. Khi không khai báo, dùng localhost port 8001/8002.
 - `src/vite-env.d.ts`: khai báo kiểu cho các biến môi trường Vite.
-- `src/services/apiRequest.ts`: GET JSON, timeout bằng AbortController, kiểm tra HTTP status và phân biệt HTTP/Network/Timeout/JSON contract errors.
+- `src/services/apiRequest.ts`: GET JSON, timeout bằng AbortController, kiểm tra HTTP status, phân biệt HTTP/Network/Timeout/JSON contract errors và ghi log chẩn đoán trong môi trường phát triển.
 - `src/services/academicService.ts` và `src/services/financeService.ts`: gọi endpoint tương ứng, xác nhận envelope, service name và field/type response theo contract.
 - `src/App.tsx`: gửi hai request đồng thời bằng `Promise.allSettled()`, xóa dữ liệu cũ trước lookup và cập nhật trạng thái từng card độc lập.
+
+Khi chạy `npm run dev`, mở DevTools → Console rồi tra cứu để xem log `[Student Portal API]`. `Request started` xác nhận frontend bắt đầu gửi request; `Response received` xác nhận nhận được HTTP response (kể cả lỗi HTTP); `Request failed` hiển thị Network Error hoặc Timeout. HTTP 4xx/5xx vẫn có nghĩa là đã kết nối tới server; nếu trình duyệt báo Network Error, kiểm tra backend, cổng và cấu hình CORS. Log che `studentId` và không được bật trong production.
 
 ## Mock JSON
 
