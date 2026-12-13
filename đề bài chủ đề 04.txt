@@ -1,0 +1,6 @@
+Chủ đề 04. Tích hợp ứng dụng thông qua REST API và cổng thông tin Portal
+1. Mục tiêu và kiến thức cần trình bày: Application Interface Integration, REST API, JSON, HTTP Methods, Endpoint, Request/Response, mã trạng thái HTTP; phân biệt tích hợp thông qua API, truy cập trực tiếp cơ sở dữ liệu và tích hợp hiển thị tại Portal.
+2. Bài toán và yêu cầu thực hiện: Xây dựng Academic API cung cấp thông tin sinh viên, Finance API cung cấp khoản học phí và một Portal đơn giản. Khi người dùng nhập mã sinh viên, Portal sử dụng API để lấy thông tin từ hai dịch vụ và hiển thị kết quả tổng hợp. Thực hiện kiểm tra đầu vào và xử lý lỗi khi một API không phản hồi.
+3. Sản phẩm và kết quả cần đạt: Có tối thiểu ba API endpoint với chức năng rõ ràng; sử dụng Postman để trình diễn request/response và các trường hợp thành công, không tìm thấy dữ liệu, dữ liệu đầu vào không hợp lệ; cung cấp sơ đồ luồng yêu cầu.                                                                           
+
+YÊU CẦU CHUNG: Ưu tiên mô hình thử nghiệm nhỏ, có thể chạy lại và chứng minh đúng nguyên lý; Demo phải có hoạt động trao đổi dữ liệu/thông điệp thực tế giữa các thành phần, không chỉ là hình ảnh giao diện. Ít nhất một tình huống lỗi hoặc ngoại lệ phải được kiểm thử. Dữ liệu thử nghiệm là dữ liệu giả lập; không sử dụng dữ liệu cá nhân thực tế khi chưa  được phép.

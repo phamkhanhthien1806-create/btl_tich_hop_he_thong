@@ -34,3 +34,4 @@ build/
 .idea/
 target/
 node_modules/
+copilot-instructions.md
